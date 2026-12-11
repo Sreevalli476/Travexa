@@ -1,0 +1,106 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+
+  trips             Trip[]
+  createdGroupTrips GroupTrip[]     @relation("GroupTripCreator")
+  groupMemberships  GroupMember[]
+  groupActivities   GroupActivity[]
+  paidGroupExpenses GroupExpense[]  @relation("ExpensePayer")
+}
+
+model Trip {
+  id          Int      @id @default(autoincrement())
+  destination String
+  startDate   DateTime
+  endDate     DateTime
+  budget      Float
+  travelers   Int
+  interests   String
+  createdAt   DateTime @default(now())
+
+  userId Int
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model GroupTrip {
+  id          Int      @id @default(autoincrement())
+  name        String
+  destination String
+  startDate   DateTime
+  endDate     DateTime
+  totalBudget Float
+  inviteCode  String   @unique
+  createdAt   DateTime @default(now())
+
+  creatorId Int
+  creator   User @relation("GroupTripCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+
+  members    GroupMember[]
+  activities GroupActivity[]
+  expenses   GroupExpense[]
+
+  @@index([creatorId])
+}
+
+model GroupMember {
+  id       Int      @id @default(autoincrement())
+  role     String   @default("MEMBER")
+  joinedAt DateTime @default(now())
+
+  groupTripId Int
+  groupTrip   GroupTrip @relation(fields: [groupTripId], references: [id], onDelete: Cascade)
+
+  userId Int
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([groupTripId, userId])
+  @@index([userId])
+}
+
+model GroupActivity {
+  id           Int      @id @default(autoincrement())
+  title        String
+  description  String?
+  location     String?
+  activityDate DateTime
+  createdAt    DateTime @default(now())
+
+  groupTripId Int
+  groupTrip   GroupTrip @relation(fields: [groupTripId], references: [id], onDelete: Cascade)
+
+  addedById Int
+  addedBy   User @relation(fields: [addedById], references: [id], onDelete: Cascade)
+
+  @@index([groupTripId, activityDate])
+}
+
+model GroupExpense {
+  id          Int      @id @default(autoincrement())
+  title       String
+  amount      Float
+  category    String
+  expenseDate DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  groupTripId Int
+  groupTrip   GroupTrip @relation(fields: [groupTripId], references: [id], onDelete: Cascade)
+
+  paidById Int
+  paidBy   User @relation("ExpensePayer", fields: [paidById], references: [id], onDelete: Cascade)
+
+  @@index([groupTripId])
+}
